@@ -40,7 +40,7 @@ d
 
 # %% [markdown]
 # ## 3.1 Before the test: how many users did we need?
-# Baseline activation ~41%. To detect a +3 point lift (two-sided, alpha 5%, power 80%):
+# Baseline activation ~44% (from the months before the test). To detect a +3 point lift (two-sided, alpha 5%, power 80%):
 
 # %%
 def n_per_arm(p0, lift, alpha=.05, power=.8):
@@ -49,12 +49,12 @@ def n_per_arm(p0, lift, alpha=.05, power=.8):
     pbar = (p0 + p1) / 2
     return int(np.ceil((za * np.sqrt(2 * pbar * (1 - pbar)) + zb * np.sqrt(p0 * (1 - p0) + p1 * (1 - p1))) ** 2 / lift ** 2))
 
-need = n_per_arm(.41, .03)
-achieved_power = stats.norm.cdf(.03 / np.sqrt(2 * .42 * .58 / d.users.mean()) - stats.norm.ppf(.975))
+need = n_per_arm(.44, .03)
+achieved_power = stats.norm.cdf(.03 / np.sqrt(2 * .455 * .545 / d.users.mean()) - stats.norm.ppf(.975))
 print(f"Needed per arm: {need:,}. Got: {int(d.users.mean()):,}. Power actually achieved for +3 pts: {achieved_power:.0%}")
 
 # %% [markdown]
-# The test ran for 6.5 weeks and got fewer users than planned, so it was **underpowered** (about 60% power).
+# The test ran for 6.5 weeks and got fewer users than planned, so it was **underpowered** (under 60% power).
 # That matters for interpretation: a non-significant result would not have meant "no effect".
 
 # %% [markdown]
@@ -110,17 +110,21 @@ fig.tight_layout(); fig.savefig(ROOT / "reports/figures/ab_posterior.png")
 # %% [markdown]
 # ## Decision
 #
-# - **Ship instant bank verification.** All three pre-agreed conditions pass (table above): the variant is very likely
-#   better, the expected loss from shipping is tiny, and the fraud-review guardrail shows no meaningful change.
-# - **Size of the win:** about +3 points of 24-hour activation. On ~2,000 sign-ups a week that is about 60 more
-#   activated customers weekly; multiply by revenue per activated customer to size it in euros.
-# - **How I'd explain it to a stakeholder:** "There's a ~99% chance it's better, and if we're wrong we'd lose
-#   less than 0.1 points of activation. Fraud reviews didn't move."
-# - **Caveat:** the test was underpowered against plan, so the size of the lift is uncertain (see the interval).
-#   Keep monitoring activation and review rate for four weeks after launch.
+# - **Primary metric: clear win.** ~99% probability the variant is better, about +3.3 points of 24-hour activation,
+#   and a negligible expected loss. The frequentist test agrees (p = 0.02).
+# - **Guardrail: inconclusive, not bad.** The fraud-review rate is slightly *lower* in the variant, but only ~45 first
+#   transfers per arm were flagged. With so few events we cannot rule out a rise of more than 0.5 points
+#   (about 20% probability, above the 10% we agreed). So the pre-agreed rule says **don't ship to everyone yet**.
+# - **Recommendation: staged rollout.** Ship to 50% of new sign-ups for four more weeks, with the fraud-review rate
+#   on a daily monitor. That roughly triples the guardrail data. Go to 100% if the guardrail rule then passes.
+# - **How I'd explain it to a stakeholder:** "It almost certainly gets more people to their first transfer. We can't
+#   yet prove it doesn't let more risky transfers through, because those are rare. A cautious rollout gets us that
+#   proof in a month while most of the benefit starts now."
+# - **Lesson for next time:** size the test for the guardrail as well as the primary metric. Rare-event guardrails
+#   need far more users than conversion metrics.
 #
 # ### Why both frequentist and Bayesian?
 # The p-value answers "how surprising is this data if there were no effect?". The Bayesian posterior answers
 # what the business actually asks: "how likely is it better, and how much do we risk?". Here they agree.
-# When a test is underpowered and the p-value is just above 0.05, the expected-loss view helps decide whether
+# When a test is underpowered and the p-value is close to 0.05, the expected-loss view helps decide whether
 # shipping is a cheap bet or a risky one.
