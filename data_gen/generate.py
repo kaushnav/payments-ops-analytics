@@ -32,7 +32,8 @@ YEARLY = 1 + 0.12 * np.cos(2 * np.pi * (DAYS.dayofyear.values - 350) / 365) \
 TREND = np.exp(np.log(2.1) * T / len(DAYS))                            # ~2.1x growth over two years
 
 COUNTRIES = ["FR", "DE", "ES", "IT", "NL", "GB", "IE", "PL"]
-CHANNELS = {"organic": 0, "referral": 18, "paid_search": 42, "paid_social": 55, "partnerships": 30}  # CAC in EUR
+CHANNELS = {"organic": 0, "referral": 60, "paid_search": 140, "paid_social": 190, "partnerships": 110}  # CAC in EUR
+CHANNEL_ACTIVITY = {"organic": 1.2, "referral": 1.35, "paid_search": 1.0, "paid_social": .55, "partnerships": .85}
 CORRIDORS = {  # corridor: (weight, median hours to arrive, typical amount EUR)
     "EUR-GBP": (.22, 2, 600), "GBP-EUR": (.18, 2, 550), "EUR-INR": (.14, 20, 450), "EUR-USD": (.14, 6, 900),
     "USD-EUR": (.08, 8, 1100), "GBP-INR": (.10, 22, 400), "EUR-BRL": (.07, 30, 350), "EUR-PLN": (.07, 3, 300),
@@ -65,10 +66,13 @@ def transfers(cust):
     n = daily.sum()
     day = np.repeat(DAYS.values, daily)
     created = day + (rng.normal(13, 4, n).clip(0, 23.99) * 3600e9).astype("timedelta64[ns]")
-    # pick a customer who had already signed up (customers are sorted by signup time)
+    # pick a customer who had already signed up (customers are sorted by signup time),
+    # weighted by how active customers from their acquisition channel tend to be
     signed = cust.signed_up_at.values
-    n_avail = np.searchsorted(signed, created)
-    idx = (rng.random(n) * np.maximum(n_avail, 1)).astype(int)
+    n_avail = np.maximum(np.searchsorted(signed, created), 1)
+    w = cust.acquisition_channel.map(CHANNEL_ACTIVITY).values * rng.lognormal(0, .6, len(cust))
+    cumw = np.cumsum(w)
+    idx = np.minimum(np.searchsorted(cumw, rng.random(n) * cumw[n_avail - 1]), n_avail - 1)
     cust_id = cust.customer_id.values[idx]
     seg = cust.segment.values[idx]
 

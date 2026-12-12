@@ -131,11 +131,11 @@ fig.tight_layout(); fig.savefig(ROOT / "reports/figures/p_chart_route_b.png")
 # - **Root cause:** the June drop was a partner problem on route_b (rate effect, partner-side failure reasons),
 #   not a change in customer mix. The fix is commercial and technical with the partner, plus failover.
 # - **Detection:** the p-chart alerts on the **first day** of the outage. Running it hourly instead of daily
-#   would cut detection to hours. At about one false alarm every 7 weeks it is quiet enough that people will act on it.
+#   would cut detection to hours. At about one false alarm every 5–6 weeks across six segments it is quiet enough that people will act on it.
 # - **Next control:** automatic re-routing to route_a when the route_b alert fires on two consecutive hours,
 #   with this monitor as the trigger and a human approving the switch.
 #
-# - **Fix a weakness:** the baseline includes the outage days themselves, so the limit rose from 3.9% to 7.6% over the
+# - **Fix a weakness:** the baseline includes the outage days themselves, so the limit rose from 3.4% to 7.2% over the
 #   five days. Excluding days that already alerted from the baseline stops a long incident from hiding itself.
 #
 # *Limits:* synthetic data with one clean outage; real failures are messier (partial outages, corridor-specific).

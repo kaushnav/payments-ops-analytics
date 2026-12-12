@@ -144,10 +144,11 @@ fig.tight_layout(); fig.savefig(ROOT / "reports/figures/forecast_holdout.png")
 pd.DataFrame(hold, columns=["team", "wape_holt_winters", "wape_current_method"]).set_index("team").style.format("{:.1%}")
 
 # %% [markdown]
-# **Reading it.** For financial-crime alerts, a forecast made up to 13 weeks ahead still beats the 6-week rolling plan
-# (12.5% vs 15.0% WAPE). For the two small teams it does not: over a long horizon their low, noisy volumes dominate.
-# The practical answer is the one used below: **re-forecast weekly**, so each plan is only a few weeks ahead,
-# which is the setting where the backtest in 1.2 shows the forecast winning for every team.
+# **Reading it.** A single forecast made up to 13 weeks ahead does *not* beat the 6-week rolling plan here
+# (for financial-crime alerts, 17.8% vs 16.5% WAPE): error grows with the horizon, and a long forecast misses
+# turning points in the trend. Compare that with the 28-day backtest in 1.2, where the forecast wins clearly.
+# The lesson is about **how** to use the forecast: **re-forecast weekly** so each plan is only a few weeks ahead.
+# That is what the capacity plan below assumes.
 
 # %% [markdown]
 # ## 1.4 Capacity plan for January–February 2026
@@ -185,14 +186,14 @@ totals.round(1)
 # %% [markdown]
 # ## Recommendation
 #
-# - **Plan from the forecast, not from lagged averages.** In the backtest, both Holt-Winters and SARIMA beat the
-#   current method; the gain is largest for financial-crime alerts, the biggest team (13.1% → about 9.3% WAPE).
-#   For the two small teams the gain is small, because daily volumes are low and mostly noise.
-#   I use Holt-Winters for the plan: it is within 0.3 points of SARIMA and easier to explain and maintain.
-#   The current method is always six weeks behind, so it under-staffs exactly when demand grows, which is when SLA falls.
+# - **Plan from a short-horizon forecast that is refreshed weekly, not from lagged averages.** Over 28-day horizons
+#   (1.2), Holt-Winters and SARIMA beat the current method for financial-crime alerts, the biggest team
+#   (12.9% → about 9.3% WAPE), slightly for KYC, and tie for payment operations, whose low daily volumes are mostly noise.
+#   Over a 13-week horizon (1.3) the advantage disappears, so the forecast only pays off if it is re-run weekly.
+#   I use Holt-Winters: within half a point of SARIMA, and easier to explain and maintain.
 # - **Staff to 80% utilisation.** Weeks above ~85% are where SLA breaks (1.1).
-# - **For January–February 2026**, the financial-crime team needs about **2 more FTE** than the current method
-#   would schedule (about 670 hours over the period); KYC and payment operations are within 0.2 FTE.
+# - **For January–February 2026**, the financial-crime team needs about **2.5 more FTE** than the current method
+#   would schedule (about 840 hours over the period); KYC and payment operations are within 0.1 FTE.
 #   Fill the gap with overtime or temporary cover first, and re-forecast weekly.
 # - **Track forecast accuracy (WAPE) as a KPI**, so the plan is trusted and the model is retrained when it drifts.
 #

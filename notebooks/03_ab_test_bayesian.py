@@ -110,18 +110,17 @@ fig.tight_layout(); fig.savefig(ROOT / "reports/figures/ab_posterior.png")
 # %% [markdown]
 # ## Decision
 #
-# - **Primary metric: clear win.** ~99% probability the variant is better, about +3.3 points of 24-hour activation,
-#   and a negligible expected loss. The frequentist test agrees (p = 0.02).
-# - **Guardrail: inconclusive, not bad.** The fraud-review rate is slightly *lower* in the variant, but only ~45 first
-#   transfers per arm were flagged. With so few events we cannot rule out a rise of more than 0.5 points
-#   (about 20% probability, above the 10% we agreed). So the pre-agreed rule says **don't ship to everyone yet**.
-# - **Recommendation: staged rollout.** Ship to 50% of new sign-ups for four more weeks, with the fraud-review rate
-#   on a daily monitor. That roughly triples the guardrail data. Go to 100% if the guardrail rule then passes.
-# - **How I'd explain it to a stakeholder:** "It almost certainly gets more people to their first transfer. We can't
-#   yet prove it doesn't let more risky transfers through, because those are rare. A cautious rollout gets us that
-#   proof in a month while most of the benefit starts now."
-# - **Lesson for next time:** size the test for the guardrail as well as the primary metric. Rare-event guardrails
-#   need far more users than conversion metrics.
+# - **Ship instant bank verification.** All three pre-agreed conditions pass: ~99% probability the variant is better
+#   (about +3.1 points of 24-hour activation, p = 0.03 in the frequentist test), a negligible expected loss, and
+#   about 6% probability that the fraud-review rate is worse by more than 0.5 points (limit: 10%).
+# - **But the guardrail evidence is thin.** Only ~45 first transfers per arm were flagged for review. The rule passed,
+#   yet a few more flagged transfers would have flipped it. So keep the fraud-review rate on a daily monitor for four
+#   weeks after launch, with a pre-agreed rollback threshold.
+# - **How I'd explain it to a stakeholder:** "It almost certainly gets more people to their first transfer, by about
+#   3 points. Risky transfers didn't go up, but they're rare, so we'll keep watching them for a month."
+# - **Lessons for next time:** the test got 57% power against plan, so the lift's size is uncertain (credible interval
+#   roughly +0.3 to +5.9 points). Size future tests for the guardrail as well as the primary metric: rare-event
+#   guardrails need far more users than conversion metrics.
 #
 # ### Why both frequentist and Bayesian?
 # The p-value answers "how surprising is this data if there were no effect?". The Bayesian posterior answers
