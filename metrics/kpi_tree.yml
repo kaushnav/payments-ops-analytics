@@ -1,0 +1,113 @@
+# KPI tree and metric definitions: the single source of truth.
+# Each metric is an aggregate SQL expression over `source`. `parent` builds the tree:
+# a parent moves when its children move, which is how a change in one number is traced to its cause.
+
+metrics:
+  # ---------- Operations ----------
+  sla_attainment:
+    label: SLA attainment
+    parent: null
+    definition: Share of cases closed within SLA (24h, or 48h for financial-crime alerts), counted on the day they close.
+    source: fct_ops_daily
+    sql: sum(closed_within_sla) * 1.0 / nullif(sum(cases_closed), 0)
+    unit: ratio
+    direction: higher_is_better
+  utilisation:
+    label: Utilisation
+    parent: sla_attainment
+    definition: Workload hours divided by productive hours (scheduled hours x 85% occupancy). Above ~0.85 the queue grows and SLA drops.
+    source: fct_ops_daily
+    sql: sum(workload_hours) / nullif(sum(productive_hours), 0)
+    unit: ratio
+    direction: target_band
+  workload_hours:
+    label: Workload hours
+    parent: utilisation
+    definition: Cases created multiplied by their handling time, in hours.
+    source: fct_ops_daily
+    sql: sum(workload_hours)
+    unit: hours
+  cases_created:
+    label: Cases created
+    parent: workload_hours
+    definition: New operations cases (KYC verification, financial-crime alerts, payment issues).
+    source: fct_ops_daily
+    sql: sum(cases_created)
+    unit: count
+  avg_handling_minutes:
+    label: Average handling time (min)
+    parent: workload_hours
+    definition: Workload hours x 60 divided by cases created.
+    source: fct_ops_daily
+    sql: sum(workload_hours) * 60 / nullif(sum(cases_created), 0)
+    unit: minutes
+  productive_hours:
+    label: Productive hours
+    parent: utilisation
+    definition: Scheduled agent hours x 85% occupancy.
+    source: fct_ops_daily
+    sql: sum(productive_hours)
+    unit: hours
+  backlog:
+    label: Backlog (end of period)
+    parent: sla_attainment
+    definition: Open cases at the end of the last day in the period.
+    source: fct_ops_daily
+    sql: arg_max(backlog_end_of_day, day)
+    unit: count
+    caveats: Not additive across teams over time; query per team or sum across teams for a single day.
+
+  # ---------- Payments ----------
+  payment_success_rate:
+    label: Payment success rate
+    parent: null
+    definition: Completed transfers divided by all transfers created.
+    source: fct_daily_payments
+    sql: sum(completed_transfers) * 1.0 / nullif(sum(transfers), 0)
+    unit: ratio
+    direction: higher_is_better
+  payment_failure_rate:
+    label: Payment failure rate
+    parent: payment_success_rate
+    definition: Failed transfers divided by all transfers created.
+    source: fct_daily_payments
+    sql: sum(failed_transfers) * 1.0 / nullif(sum(transfers), 0)
+    unit: ratio
+    direction: lower_is_better
+  avg_delivery_hours:
+    label: Average delivery time (h)
+    parent: null
+    definition: Hours from creation to completion, completed transfers only.
+    source: fct_daily_payments
+    sql: sum(delivery_hours_sum) / nullif(sum(delivered_transfers), 0)
+    unit: hours
+    direction: lower_is_better
+  transfers:
+    label: Transfers
+    parent: null
+    definition: Transfers created.
+    source: fct_daily_payments
+    sql: sum(transfers)
+    unit: count
+  volume_eur:
+    label: Volume (EUR)
+    parent: null
+    definition: Amount sent, all statuses, in EUR.
+    source: fct_daily_payments
+    sql: sum(volume_eur)
+    unit: EUR
+  revenue_eur:
+    label: Revenue (EUR)
+    parent: null
+    definition: Fees on completed transfers.
+    source: fct_daily_payments
+    sql: sum(revenue_eur)
+    unit: EUR
+  review_rate:
+    label: Fraud-review rate
+    parent: null
+    definition: Share of transfers flagged for financial-crime review.
+    source: fct_daily_payments
+    sql: sum(flagged_transfers) * 1.0 / nullif(sum(transfers), 0)
+    unit: ratio
+    direction: lower_is_better
