@@ -203,6 +203,8 @@ def main():
     tr = inject_defects(tr)
     con = duckdb.connect()
     for name, df in dict(customers=cust, transfers=tr, ops_cases=cs, ops_staffing=staff).items():
+        for col in df.select_dtypes("datetime64[ns]").columns:   # microseconds: readable by Spark as well as DuckDB
+            df[col] = df[col].astype("datetime64[us]")
         con.register("df", df)
         con.execute(f"COPY df TO '{OUT / ('synthetic_' + name + '.parquet')}' (FORMAT parquet)")
         con.unregister("df")
