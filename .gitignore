@@ -1,0 +1,14 @@
+data/
+*.duckdb
+*.duckdb.wal
+target/
+dbt_packages/
+logs/
+__pycache__/
+.venv/
+.ipynb_checkpoints/
+.env
+spark-warehouse/
+metastore_db/
+derby.log
+.pytest_cache/
