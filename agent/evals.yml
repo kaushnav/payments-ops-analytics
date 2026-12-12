@@ -1,0 +1,87 @@
+# Agent evaluation set. Each case is a business question, the tool call that answers it, and an
+# INDEPENDENT SQL query on lower-level tables (fct_transfers, fct_cases) that must give the same answer.
+# This tests the metric layer the agent relies on. agent/run_llm_eval.py also asks an LLM the
+# question and checks its final number against `expected_sql`.
+cases:
+  - id: q01
+    question: What was the payment success rate in June 2025?
+    call: {tool: get_metric, args: {metric: payment_success_rate, start_date: "2025-06-01", end_date: "2025-06-30"}}
+    expected_sql: select avg(is_completed::int) from fct_transfers where created_date between '2025-06-01' and '2025-06-30'
+  - id: q02
+    question: What was the payment failure rate on route_b during 10-14 June 2025?
+    call: {tool: get_metric, args: {metric: payment_failure_rate, start_date: "2025-06-10", end_date: "2025-06-14", filters: {partner_route: route_b}}}
+    expected_sql: select avg(is_failed::int) from fct_transfers where partner_route='route_b' and created_date between '2025-06-10' and '2025-06-14'
+  - id: q03
+    question: How many transfers were created in 2025?
+    call: {tool: get_metric, args: {metric: transfers, start_date: "2025-01-01", end_date: "2025-12-31"}}
+    expected_sql: select count(*) from fct_transfers where created_date between '2025-01-01' and '2025-12-31'
+  - id: q04
+    question: What was total revenue in Q4 2025, in euros?
+    call: {tool: get_metric, args: {metric: revenue_eur, start_date: "2025-10-01", end_date: "2025-12-31"}}
+    expected_sql: select sum(revenue_eur) from fct_transfers where created_date between '2025-10-01' and '2025-12-31'
+  - id: q05
+    question: What was the total volume sent in March 2025, in euros?
+    call: {tool: get_metric, args: {metric: volume_eur, start_date: "2025-03-01", end_date: "2025-03-31"}}
+    expected_sql: select sum(amount_eur) from fct_transfers where created_date between '2025-03-01' and '2025-03-31'
+  - id: q06
+    question: What share of transfers were flagged for fraud review in 2024?
+    call: {tool: get_metric, args: {metric: review_rate, start_date: "2024-01-01", end_date: "2024-12-31"}}
+    expected_sql: select avg(flagged_for_review::int) from fct_transfers where created_date between '2024-01-01' and '2024-12-31'
+  - id: q07
+    question: What was the payment failure rate for card payments in 2025?
+    call: {tool: get_metric, args: {metric: payment_failure_rate, start_date: "2025-01-01", end_date: "2025-12-31", filters: {payment_method: card}}}
+    expected_sql: select avg(is_failed::int) from fct_transfers where payment_method='card' and created_date between '2025-01-01' and '2025-12-31'
+  - id: q08
+    question: What was the average delivery time in hours for EUR-INR transfers in 2025?
+    call: {tool: get_metric, args: {metric: avg_delivery_hours, start_date: "2025-01-01", end_date: "2025-12-31", filters: {corridor: EUR-INR}}}
+    expected_sql: select avg(delivery_hours) from fct_transfers where corridor='EUR-INR' and created_date between '2025-01-01' and '2025-12-31'
+  - id: q09
+    question: How many transfers went through the EUR-GBP corridor in July 2025?
+    call: {tool: get_metric, args: {metric: transfers, start_date: "2025-07-01", end_date: "2025-07-31", filters: {corridor: EUR-GBP}}}
+    expected_sql: select count(*) from fct_transfers where corridor='EUR-GBP' and created_date between '2025-07-01' and '2025-07-31'
+  - id: q10
+    question: What was the payment success rate on route_a in 2024?
+    call: {tool: get_metric, args: {metric: payment_success_rate, start_date: "2024-01-01", end_date: "2024-12-31", filters: {partner_route: route_a}}}
+    expected_sql: select avg(is_completed::int) from fct_transfers where partner_route='route_a' and created_date between '2024-01-01' and '2024-12-31'
+  - id: q11
+    question: How many operations cases were created in November 2025?
+    call: {tool: get_metric, args: {metric: cases_created, start_date: "2025-11-01", end_date: "2025-11-30"}}
+    expected_sql: select count(*) from fct_cases where created_date between '2025-11-01' and '2025-11-30'
+  - id: q12
+    question: How many financial-crime cases were created in 2025?
+    call: {tool: get_metric, args: {metric: cases_created, start_date: "2025-01-01", end_date: "2025-12-31", filters: {team: fincrime}}}
+    expected_sql: select count(*) from fct_cases where team='fincrime' and created_date between '2025-01-01' and '2025-12-31'
+  - id: q13
+    question: What was SLA attainment for the KYC team in December 2025?
+    call: {tool: get_metric, args: {metric: sla_attainment, start_date: "2025-12-01", end_date: "2025-12-31", filters: {team: kyc}}}
+    expected_sql: select avg(met_sla::int) from fct_cases where team='kyc' and is_closed and closed_date between '2025-12-01' and '2025-12-31'
+  - id: q14
+    question: What was SLA attainment across all teams in Q1 2025?
+    call: {tool: get_metric, args: {metric: sla_attainment, start_date: "2025-01-01", end_date: "2025-03-31"}}
+    expected_sql: select avg(met_sla::int) from fct_cases where is_closed and closed_date between '2025-01-01' and '2025-03-31'
+  - id: q15
+    question: What was the average handling time in minutes for payment operations cases in 2025?
+    call: {tool: get_metric, args: {metric: avg_handling_minutes, start_date: "2025-01-01", end_date: "2025-12-31", filters: {team: payment_ops}}}
+    expected_sql: select avg(handling_minutes) from fct_cases where team='payment_ops' and created_date between '2025-01-01' and '2025-12-31'
+  - id: q16
+    question: How many workload hours did the financial-crime team have in October 2025?
+    call: {tool: get_metric, args: {metric: workload_hours, start_date: "2025-10-01", end_date: "2025-10-31", filters: {team: fincrime}}}
+    expected_sql: select sum(handling_minutes)/60 from fct_cases where team='fincrime' and created_date between '2025-10-01' and '2025-10-31'
+  - id: q17
+    question: How many KYC cases were open at the end of 2025?
+    call: {tool: get_metric, args: {metric: backlog, start_date: "2025-12-31", end_date: "2025-12-31", filters: {team: kyc}}}
+    expected_sql: select count(*) from fct_cases where team='kyc' and created_date <= '2025-12-31' and (closed_date is null or closed_date > '2025-12-31')
+  - id: q18
+    question: How many transfers failed on 12 June 2025?
+    call: {tool: get_metric, args: {metric: transfers, start_date: "2025-06-12", end_date: "2025-06-12"}}
+    expected_sql: select count(*) from fct_transfers where created_date = '2025-06-12'
+    note: Deliberately the wrong metric for the question (all transfers, not failed). The LLM eval should NOT match this; the tool test still checks the metric layer.
+    llm_expected_sql: select count(*) from fct_transfers where is_failed and created_date = '2025-06-12'
+  - id: q19
+    question: What was revenue from bank-transfer payments in 2024, in euros?
+    call: {tool: get_metric, args: {metric: revenue_eur, start_date: "2024-01-01", end_date: "2024-12-31", filters: {payment_method: bank_transfer}}}
+    expected_sql: select sum(revenue_eur) from fct_transfers where payment_method='bank_transfer' and created_date between '2024-01-01' and '2024-12-31'
+  - id: q20
+    question: What was the fraud-review rate on route_b in 2025?
+    call: {tool: get_metric, args: {metric: review_rate, start_date: "2025-01-01", end_date: "2025-12-31", filters: {partner_route: route_b}}}
+    expected_sql: select avg(flagged_for_review::int) from fct_transfers where partner_route='route_b' and created_date between '2025-01-01' and '2025-12-31'
