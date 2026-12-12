@@ -1,0 +1,34 @@
+version: 2
+models:
+  - name: fct_transfers
+    description: One row per transfer (deduplicated), with customer attributes. Synthetic data.
+    columns:
+      - name: transfer_id
+        data_tests: [unique, not_null]
+      - name: revenue_eur
+        description: Fee on completed transfers; 0 otherwise.
+  - name: fct_daily_payments
+    description: Daily payment volumes and outcomes by corridor, partner route and payment method.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [day, corridor, partner_route, payment_method]}
+  - name: fct_ops_daily
+    description: Daily workload, capacity, utilisation, backlog and SLA per operations team.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [day, team]}
+    columns:
+      - name: utilisation
+        description: Workload hours divided by productive hours (scheduled hours x 85% occupancy).
+      - name: backlog_end_of_day
+        description: Cases opened but not yet closed at the end of the day.
+  - name: fct_cases
+    description: One row per operations case with SLA outcome.
+    columns:
+      - name: case_id
+        data_tests: [unique, not_null]
+  - name: dim_customers
+    description: One row per customer with activation flag and revenue to date vs acquisition cost.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]

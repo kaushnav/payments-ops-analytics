@@ -1,0 +1,41 @@
+version: 2
+models:
+  - name: stg_customers
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: segment
+        data_tests:
+          - accepted_values:
+              arguments: {values: [personal, business]}
+      - name: experiment_variant
+        data_tests:
+          - accepted_values:
+              arguments: {values: [control, instant_verification]}
+  - name: stg_transfers
+    columns:
+      - name: transfer_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_customers'), field: customer_id}
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments: {values: [completed, failed, cancelled, refunded]}
+      - name: has_clock_skew
+        description: True if the raw completion time was before creation. completed_at is set to null for these rows.
+  - name: stg_ops_cases
+    columns:
+      - name: case_id
+        data_tests: [unique, not_null]
+      - name: team
+        data_tests:
+          - accepted_values:
+              arguments: {values: [kyc, fincrime, payment_ops]}
+  - name: stg_ops_staffing
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [work_date, team]}

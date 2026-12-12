@@ -1,0 +1,11 @@
+version: 2
+sources:
+  - name: raw
+    description: SYNTHETIC raw extracts written by data_gen/generate.py. Not real customer data.
+    meta:
+      external_location: "data/raw/{name}.parquet"
+    tables:
+      - name: synthetic_customers
+      - name: synthetic_transfers
+      - name: synthetic_ops_cases
+      - name: synthetic_ops_staffing

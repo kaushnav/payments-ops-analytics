@@ -1,0 +1,8 @@
+# Local DuckDB warehouse. The same models run on Snowflake or BigQuery by adding an output here.
+payments_ops:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: data/warehouse.duckdb
+      threads: 4
