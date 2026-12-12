@@ -40,7 +40,7 @@ flowchart LR
     G --> SP[PySpark job] -.parity test.-> M
 ```
 
-- **dbt (DuckDB locally):** staging → intermediate → marts, 38 tests: unique, not null, accepted values,
+- **dbt (DuckDB locally):** staging → intermediate → marts (11 models), 27 tests: unique, not null, accepted values,
   relationships, a custom `unique_combination` test, reconciliation tests, and two `warn` tests that count
   known raw defects (duplicate events, clock skew) without blocking the build. The same models run on
   Snowflake or BigQuery by adding a profile.
