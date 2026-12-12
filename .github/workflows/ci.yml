@@ -1,0 +1,19 @@
+# On every push: generate the synthetic data, build and test the dbt models, run the monitors,
+# execute the notebooks and run the Python tests (agent tools, Spark parity, Streamlit app).
+name: ci
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-java@v4      # for PySpark
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: pip install -r requirements.txt
+      - run: ./run_all.sh
