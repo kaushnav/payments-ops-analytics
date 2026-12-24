@@ -96,4 +96,4 @@ reports/         figures, capacity plan, agent evaluation
 - Grow the agent evaluation set with ambiguous and multi-step questions, and track its accuracy in CI.
 
 ---
-Built by **Kaushnav Roy** with Claude Code as a pair programmer. Study notes: [INTERVIEW_GUIDE.md](INTERVIEW_GUIDE.md).
+Built by **Kaushnav Roy** with Claude Code as a pair programmer.
