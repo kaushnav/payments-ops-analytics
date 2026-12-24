@@ -1,0 +1,3 @@
+# GitHub language bar: skip notebook output, count SQL (dbt models and tests)
+*.ipynb linguist-documentation
+*.sql linguist-detectable
